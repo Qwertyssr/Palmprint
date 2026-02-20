@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palmprint Recognition System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f0f1a; color: #e0e0e0; min-height: 100vh; }
+
+        /* ---- Header ---- */
+        .header { background: linear-gradient(135deg,#1a1a2e,#16213e,#0f3460); padding: 20px 40px; border-bottom: 2px solid #e94560; display: flex; align-items: center; gap: 16px; }
+        .header h1 { font-size: 26px; font-weight: 700; color: #fff; }
+        .header .subtitle { font-size: 13px; color: #a0a0b0; margin-top: 3px; }
+        .header .db-badge { margin-left: auto; background: rgba(233,69,96,.15); border: 1px solid rgba(233,69,96,.4); border-radius: 8px; padding: 8px 14px; font-size: 13px; color: #e94560; }
+
+        /* ---- Tabs ---- */
+        .tabs { display: flex; gap: 4px; padding: 20px 40px 0; border-bottom: 2px solid #2a2a3e; }
+        .tab-btn { background: none; border: none; color: #8888a0; font-size: 15px; font-weight: 600; padding: 10px 24px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all .2s; }
+        .tab-btn.active { color: #e94560; border-bottom-color: #e94560; }
+        .tab-btn:hover:not(.active) { color: #e0e0e0; }
+
+        /* ---- Main container ---- */
+        .main { max-width: 1400px; margin: 0 auto; padding: 28px 40px; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* ---- Cards ---- */
+        .card { background: #1a1a2e; border-radius: 14px; padding: 24px; border: 1px solid #2a2a3e; margin-bottom: 22px; }
+        .card h2 { font-size: 18px; color: #e94560; margin-bottom: 18px; }
+
+        /* ---- Upload area ---- */
+        .upload-area { border: 2px dashed #3a3a5e; border-radius: 12px; padding: 36px; text-align: center; cursor: pointer; transition: all .3s; position: relative; background: #12121e; }
+        .upload-area:hover,.upload-area.dragover { border-color: #e94560; background: rgba(233,69,96,.05); }
+        .upload-area .icon { font-size: 40px; margin-bottom: 10px; }
+        .upload-area p { color: #8888a0; font-size: 15px; }
+        .upload-area .hint { font-size: 12px; color: #555570; margin-top: 6px; }
+        .upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+        /* ---- Controls row ---- */
+        .controls { display: flex; gap: 20px; align-items: flex-end; margin-top: 18px; flex-wrap: wrap; }
+        .ctrl { display: flex; flex-direction: column; gap: 5px; }
+        .ctrl label { font-size: 12px; color: #8888a0; font-weight: 500; }
+        .ctrl select,.ctrl input[type="range"] { background: #12121e; border: 1px solid #3a3a5e; border-radius: 6px; padding: 7px 10px; color: #e0e0e0; font-size: 13px; }
+        .ctrl input[type="range"] { width: 130px; accent-color: #e94560; }
+
+        /* ---- Buttons ---- */
+        .btn { border: none; padding: 11px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .25s; }
+        .btn-primary { background: linear-gradient(135deg,#e94560,#c23152); color: #fff; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 18px rgba(233,69,96,.4); }
+        .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-secondary { background: #2a2a3e; color: #e0e0e0; border: 1px solid #3a3a5e; }
+        .btn-secondary:hover { background: #3a3a50; }
+
+        /* ---- Preview grid ---- */
+        .preview-grid { display: none; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 22px; }
+        .preview-grid.show { display: grid; }
+        .preview-card { background: #1a1a2e; border-radius: 14px; padding: 20px; border: 1px solid #2a2a3e; }
+        .preview-card h3 { font-size: 14px; color: #e94560; margin-bottom: 12px; }
+        .preview-card img { max-width: 100%; border-radius: 8px; border: 1px solid #3a3a5e; }
+
+        /* ---- Match results ---- */
+        .results-card { display: none; }
+        .results-card.show { display: block; }
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px,1fr)); gap: 18px; margin-top: 16px; }
+        .match-card { background: #12121e; border-radius: 14px; padding: 18px; border: 1px solid #2a2a3e; transition: all .25s; }
+        .match-card:hover { border-color: #e94560; transform: translateY(-3px); box-shadow: 0 6px 24px rgba(233,69,96,.12); }
+        .match-card.top { border-color: #e94560; background: linear-gradient(135deg,#12121e,rgba(233,69,96,.07)); }
+        .match-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .match-rank { font-size: 13px; font-weight: 700; color: #e94560; background: rgba(233,69,96,.15); padding: 3px 10px; border-radius: 20px; }
+        .match-person { font-size: 16px; font-weight: 600; }
+        .match-imgs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .match-imgs img { width: 74px; height: 74px; object-fit: cover; border-radius: 6px; border: 2px solid #2a2a3e; cursor: pointer; transition: border-color .2s; image-rendering: pixelated; }
+        .match-imgs img:hover { border-color: #e94560; }
+        .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .stat-box { background: #1a1a2e; padding: 8px; border-radius: 8px; text-align: center; }
+        .stat-box .val { font-size: 18px; font-weight: 700; color: #e94560; }
+        .stat-box .lbl { font-size: 11px; color: #888; margin-top: 3px; }
+        .score-bar { height: 5px; background: #1a1a2e; border-radius: 3px; margin-top: 10px; }
+        .score-bar .fill { height: 100%; background: linear-gradient(90deg,#e94560,#ff6b6b); border-radius: 3px; transition: width .6s; }
+
+        /* ---- Register tab ---- */
+        .reg-id-row { display: flex; gap: 14px; align-items: flex-end; margin-bottom: 22px; flex-wrap: wrap; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; }
+        .input-group label { font-size: 12px; color: #8888a0; font-weight: 500; }
+        .input-group input[type="text"],.input-group input[type="number"] { background: #12121e; border: 1px solid #3a3a5e; border-radius: 8px; padding: 9px 14px; color: #e0e0e0; font-size: 15px; width: 160px; }
+        .input-group input:focus { outline: none; border-color: #e94560; }
+
+        .img-slots { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 20px; }
+        .img-slot { background: #12121e; border: 2px dashed #3a3a5e; border-radius: 12px; padding: 18px; text-align: center; transition: border-color .25s; }
+        .img-slot.has-image { border-color: #e94560; border-style: solid; }
+        .img-slot .slot-label { font-size: 13px; color: #8888a0; margin-bottom: 12px; font-weight: 600; }
+        .img-slot .slot-upload { display: inline-block; background: #2a2a3e; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 12px; color: #e0e0e0; position: relative; }
+        .img-slot .slot-upload:hover { background: #3a3a50; }
+        .img-slot .slot-upload input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .img-slot .roi-preview { margin-top: 10px; }
+        .img-slot .roi-preview img { width: 100%; max-width: 128px; border-radius: 6px; image-rendering: pixelated; border: 1px solid #3a3a5e; }
+        .img-slot .ann-preview { margin-top: 8px; }
+        .img-slot .ann-preview img { width: 100%; border-radius: 6px; }
+        .img-slot .slot-status { font-size: 11px; margin-top: 8px; color: #8888a0; }
+        .img-slot.loading { opacity: .7; }
+
+        .reg-result { display: none; margin-top: 18px; }
+        .reg-result.show { display: block; }
+        .reg-success { background: rgba(46,213,115,.08); border: 1px solid rgba(46,213,115,.3); border-radius: 10px; padding: 16px 20px; }
+        .reg-error { background: rgba(233,69,96,.08); border: 1px solid rgba(233,69,96,.3); border-radius: 10px; padding: 16px 20px; color: #e94560; }
+
+        /* ---- Database tab ---- */
+        .db-search { background: #12121e; border: 1px solid #3a3a5e; border-radius: 8px; padding: 9px 14px; color: #e0e0e0; font-size: 14px; width: 260px; margin-bottom: 20px; }
+        .db-search:focus { outline: none; border-color: #e94560; }
+        .db-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 14px; }
+        .db-card { background: #12121e; border-radius: 12px; padding: 16px; border: 1px solid #2a2a3e; }
+        .db-card .pid { font-size: 16px; font-weight: 700; color: #e94560; margin-bottom: 10px; }
+        .db-card .db-imgs { display: flex; gap: 6px; flex-wrap: wrap; }
+        .db-card .db-imgs img { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; image-rendering: pixelated; border: 1px solid #3a3a5e; cursor: pointer; }
+        .db-card .db-imgs img:hover { border-color: #e94560; }
+        .db-card .img-count { font-size: 11px; color: #8888a0; margin-top: 8px; }
+
+        /* ---- Loading overlay ---- */
+        .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(15,15,26,.9); z-index: 100; justify-content: center; align-items: center; flex-direction: column; gap: 16px; }
+        .loading-overlay.show { display: flex; }
+        .spinner { width: 52px; height: 52px; border: 4px solid #2a2a3e; border-top: 4px solid #e94560; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-overlay p { font-size: 16px; color: #e94560; }
+
+        /* ---- Modal ---- */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 200; justify-content: center; align-items: center; cursor: pointer; }
+        .modal.show { display: flex; }
+        .modal img { max-width: 80vw; max-height: 80vh; border-radius: 10px; image-rendering: pixelated; }
+
+        .filename-hint { font-size: 12px; color: #555570; margin-top: 8px; text-align: center; }
+
+        @media(max-width:768px){
+            .main,.header,.tabs{padding-left:16px;padding-right:16px;}
+            .preview-grid.show{grid-template-columns:1fr;}
+            .img-slots{grid-template-columns:1fr;}
+            .controls{flex-direction:column;align-items:stretch;}
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h1>&#128400; Palmprint Recognition</h1>
+        <div class="subtitle">SIFT-based palmprint identification with automatic ROI extraction</div>
+    </div>
+    <div class="db-badge" id="headerBadge">
+        Database: {{ stats.total_persons }} persons &bull; {{ stats.total_images }} images
+    </div>
+</div>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('match',this)">&#128269; Match</button>
+    <button class="tab-btn" onclick="switchTab('register',this)">&#10133; Register</button>
+    <button class="tab-btn" onclick="switchTab('database',this)">&#128194; Database</button>
+</div>
+
+<div class="main">
+
+    <!-- ===================== MATCH TAB ===================== -->
+    <div class="tab-panel active" id="tab-match">
+        <div class="card">
+            <h2>Upload Palm Image to Match</h2>
+            <div class="upload-area" id="matchUpload">
+                <div class="icon">&#128400;</div>
+                <p>Drop palm image here or click to browse</p>
+                <div class="hint">JPG, PNG, BMP &bull; Full hand photo or cropped ROI &bull; Max 16 MB</div>
+                <input type="file" id="matchFile" accept="image/*">
+            </div>
+            <div class="filename-hint" id="matchFilename"></div>
+            <div class="controls">
+                <div class="ctrl">
+                    <label>Top Results</label>
+                    <select id="topK">
+                        <option value="3">Top 3</option>
+                        <option value="5" selected>Top 5</option>
+                        <option value="10">Top 10</option>
+                    </select>
+                </div>
+                <div class="ctrl">
+                    <label>Match Ratio: <span id="ratioVal">0.70</span></label>
+                    <input type="range" id="ratioSlider" min="0.50" max="0.90" step="0.01" value="0.70">
+                </div>
+                <button class="btn btn-primary" id="matchBtn" disabled style="margin-left:auto">Match Palmprint</button>
+            </div>
+        </div>
+
+        <div class="preview-grid" id="matchPreviewGrid">
+            <div class="preview-card">
+                <h3>&#128247; Uploaded Image (ROI highlighted)</h3>
+                <img id="matchAnnotated" alt="Annotated">
+            </div>
+            <div class="preview-card">
+                <h3>&#9986; Extracted ROI (128&times;128)</h3>
+                <img id="matchRoi" alt="ROI" style="image-rendering:pixelated;width:200px;">
+            </div>
+        </div>
+
+        <div class="results-card" id="resultsCard">
+            <div class="card">
+                <h2>&#127942; Matching Results</h2>
+                <div class="results-grid" id="resultsGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== REGISTER TAB ===================== -->
+    <div class="tab-panel" id="tab-register">
+        <div class="card">
+            <h2>Register New Palmprint</h2>
+            <div class="reg-id-row">
+                <div class="input-group">
+                    <label>Person ID (numeric, e.g. 100)</label>
+                    <input type="text" id="regPersonId" placeholder="Auto-assign" inputmode="numeric">
+                </div>
+                <button class="btn btn-secondary" onclick="fetchNextId()" title="Get next available ID">&#8635; Auto ID</button>
+            </div>
+
+            <p style="font-size:13px;color:#8888a0;margin-bottom:16px;">
+                Upload up to <strong style="color:#e0e0e0">3 palm photos</strong> per person.
+                Full hand images will be cropped automatically. Each photo must clearly show the palm.
+            </p>
+
+            <div class="img-slots">
+                <div class="img-slot" id="slot1">
+                    <div class="slot-label">Photo 1</div>
+                    <label class="slot-upload">&#128247; Choose image<input type="file" accept="image/*" onchange="handleSlotFile(this,1)"></label>
+                    <div class="roi-preview" id="roiPrev1"></div>
+                    <div class="ann-preview" id="annPrev1"></div>
+                    <div class="slot-status" id="slotStatus1"></div>
+                </div>
+                <div class="img-slot" id="slot2">
+                    <div class="slot-label">Photo 2</div>
+                    <label class="slot-upload">&#128247; Choose image<input type="file" accept="image/*" onchange="handleSlotFile(this,2)"></label>
+                    <div class="roi-preview" id="roiPrev2"></div>
+                    <div class="ann-preview" id="annPrev2"></div>
+                    <div class="slot-status" id="slotStatus2"></div>
+                </div>
+                <div class="img-slot" id="slot3">
+                    <div class="slot-label">Photo 3</div>
+                    <label class="slot-upload">&#128247; Choose image<input type="file" accept="image/*" onchange="handleSlotFile(this,3)"></label>
+                    <div class="roi-preview" id="roiPrev3"></div>
+                    <div class="ann-preview" id="annPrev3"></div>
+                    <div class="slot-status" id="slotStatus3"></div>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="registerBtn" onclick="submitRegister()">&#128190; Save to Database</button>
+
+            <div class="reg-result" id="regResult"></div>
+        </div>
+    </div>
+
+    <!-- ===================== DATABASE TAB ===================== -->
+    <div class="tab-panel" id="tab-database">
+        <div class="card">
+            <h2>&#128194; Training Database</h2>
+            <input class="db-search" id="dbSearch" placeholder="Search person ID..." oninput="filterDb(this.value)">
+            <div class="db-grid" id="dbGrid">
+                <div style="color:#555570;font-size:14px;">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <p id="loadingMsg">Processing...</p>
+</div>
+
+<!-- Image modal -->
+<div class="modal" id="modal" onclick="this.classList.remove('show')">
+    <img id="modalImg" alt="">
+</div>
+
+<script>
+// ──────────────────────────────────
+// Tab switching
+// ──────────────────────────────────
+function switchTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+    if (name === 'database') loadDatabase();
+}
+
+// ──────────────────────────────────
+// Utilities
+// ──────────────────────────────────
+function showModal(src) {
+    document.getElementById('modalImg').src = src;
+    document.getElementById('modal').classList.add('show');
+}
+document.addEventListener('keydown', e => e.key==='Escape' && document.getElementById('modal').classList.remove('show'));
+
+function loading(show, msg='Processing...') {
+    document.getElementById('loadingMsg').textContent = msg;
+    document.getElementById('loadingOverlay').classList.toggle('show', show);
+}
+
+function updateBadge(stats) {
+    if (!stats) return;
+    document.getElementById('headerBadge').textContent =
+        `Database: ${stats.total_persons} persons \u2022 ${stats.total_images} images`;
+}
+
+// ──────────────────────────────────
+// MATCH TAB
+// ──────────────────────────────────
+let matchImageFile = null;
+
+const matchUpload = document.getElementById('matchUpload');
+const matchFileInput = document.getElementById('matchFile');
+const matchBtn = document.getElementById('matchBtn');
+
+matchUpload.addEventListener('dragover', e => { e.preventDefault(); matchUpload.classList.add('dragover'); });
+matchUpload.addEventListener('dragleave', () => matchUpload.classList.remove('dragover'));
+matchUpload.addEventListener('drop', e => { e.preventDefault(); matchUpload.classList.remove('dragover'); if(e.dataTransfer.files[0]) selectMatchFile(e.dataTransfer.files[0]); });
+matchFileInput.addEventListener('change', e => { if(e.target.files[0]) selectMatchFile(e.target.files[0]); });
+
+function selectMatchFile(file) {
+    matchImageFile = file;
+    document.getElementById('matchFilename').textContent = `Selected: ${file.name}`;
+    matchBtn.disabled = false;
+    // Quick local preview
+    const reader = new FileReader();
+    reader.onload = e => {
+        document.getElementById('matchAnnotated').src = e.target.result;
+        document.getElementById('matchRoi').src = '';
+        document.getElementById('matchPreviewGrid').classList.add('show');
+        document.getElementById('resultsCard').classList.remove('show');
+    };
+    reader.readAsDataURL(file);
+}
+
+document.getElementById('ratioSlider').addEventListener('input', e => {
+    document.getElementById('ratioVal').textContent = parseFloat(e.target.value).toFixed(2);
+});
+
+matchBtn.addEventListener('click', async () => {
+    if (!matchImageFile) return;
+    loading(true, 'Extracting ROI & matching...');
+    matchBtn.disabled = true;
+    try {
+        const fd = new FormData();
+        fd.append('palm_image', matchImageFile);
+        fd.append('top_k', document.getElementById('topK').value);
+        fd.append('ratio', document.getElementById('ratioSlider').value);
+
+        const res = await fetch('/match', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.error) { alert('Error: ' + data.error); return; }
+
+        document.getElementById('matchAnnotated').src = 'data:image/png;base64,' + data.annotated_image;
+        document.getElementById('matchRoi').src = 'data:image/png;base64,' + data.roi_image;
+        document.getElementById('matchPreviewGrid').classList.add('show');
+        renderMatchResults(data.matches);
+    } catch(e) { alert('Network error: ' + e.message); }
+    finally { loading(false); matchBtn.disabled = false; }
+});
+
+function renderMatchResults(matches) {
+    const grid = document.getElementById('resultsGrid');
+    grid.innerHTML = '';
+    if (!matches || !matches.length) {
+        grid.innerHTML = '<div style="color:#555570;font-size:16px;padding:40px;text-align:center;">No matches found. Try lowering the ratio.</div>';
+        document.getElementById('resultsCard').classList.add('show');
+        return;
+    }
+    const maxCnt = matches[0].total_match_count || 1;
+    matches.forEach((m, i) => {
+        const card = document.createElement('div');
+        card.className = 'match-card' + (i===0?' top':'');
+        const imgs = (m.images||[]).map(img =>
+            img.img_base64
+            ? `<img src="data:image/png;base64,${img.img_base64}" title="${img.filename} — ${img.match_count} pts (${img.score}%)" onclick="showModal(this.src)">`
+            : ''
+        ).join('');
+        const pct = Math.min((m.total_match_count/maxCnt)*100,100).toFixed(1);
+        card.innerHTML = `
+            <div class="match-header">
+                <span class="match-rank">#${i+1}</span>
+                <span class="match-person">Person ${m.person_id}</span>
+            </div>
+            <div class="match-imgs">${imgs}</div>
+            <div class="stat-row">
+                <div class="stat-box"><div class="val">${m.total_match_count}</div><div class="lbl">Total Matches</div></div>
+                <div class="stat-box"><div class="val">${m.avg_score}%</div><div class="lbl">Avg Score</div></div>
+            </div>
+            <div class="score-bar"><div class="fill" style="width:${pct}%"></div></div>`;
+        grid.appendChild(card);
+    });
+    document.getElementById('resultsCard').classList.add('show');
+}
+
+// ──────────────────────────────────
+// REGISTER TAB
+// ──────────────────────────────────
+const slotFiles = { 1: null, 2: null, 3: null };
+
+async function fetchNextId() {
+    try {
+        const res = await fetch('/next_id');
+        const d = await res.json();
+        document.getElementById('regPersonId').value = d.next_id;
+    } catch(e) { alert('Could not fetch next ID'); }
+}
+// Auto-fetch on tab open
+fetchNextId();
+
+async function handleSlotFile(input, slot) {
+    if (!input.files[0]) return;
+    const file = input.files[0];
+    slotFiles[slot] = file;
+    const slotEl = document.getElementById('slot' + slot);
+    const statusEl = document.getElementById('slotStatus' + slot);
+    slotEl.classList.add('loading');
+    statusEl.textContent = 'Extracting ROI…';
+
+    try {
+        const fd = new FormData();
+        fd.append('image', file);
+        const res = await fetch('/preview_roi', { method: 'POST', body: fd });
+        const d = await res.json();
+        if (d.error) { statusEl.textContent = '⚠ ' + d.error; slotEl.classList.remove('loading'); return; }
+
+        document.getElementById('roiPrev' + slot).innerHTML =
+            `<img src="data:image/png;base64,${d.roi}" title="ROI (128×128)" onclick="showModal(this.src)">`;
+        document.getElementById('annPrev' + slot).innerHTML =
+            `<img src="data:image/png;base64,${d.annotated}" title="Full image with ROI box" onclick="showModal(this.src)">`;
+        slotEl.classList.remove('loading');
+        slotEl.classList.add('has-image');
+        statusEl.textContent = '✓ ROI ready';
+    } catch(e) {
+        statusEl.textContent = '⚠ Preview failed';
+        slotEl.classList.remove('loading');
+    }
+}
+
+async function submitRegister() {
+    const personId = document.getElementById('regPersonId').value.trim();
+    const hasAny = slotFiles[1] || slotFiles[2] || slotFiles[3];
+    if (!hasAny) { alert('Please add at least 1 palm image.'); return; }
+
+    loading(true, 'Saving palmprints to database…');
+    const fd = new FormData();
+    if (personId) fd.append('person_id', personId);
+    for (let i=1; i<=3; i++) {
+        if (slotFiles[i]) fd.append('image_' + i, slotFiles[i]);
+    }
+
+    try {
+        const res = await fetch('/register', { method: 'POST', body: fd });
+        const d = await res.json();
+        const resultEl = document.getElementById('regResult');
+        if (d.error) {
+            resultEl.innerHTML = `<div class="reg-error">&#10060; ${d.error}</div>`;
+        } else {
+            const errHtml = d.errors&&d.errors.length ? `<br><small style="color:#e94560">Warnings: ${d.errors.join('; ')}</small>` : '';
+            resultEl.innerHTML = `
+                <div class="reg-success">
+                    <strong style="color:#2ed573">&#10003; Registered!</strong>
+                    Person ID: <strong>${d.person_id}</strong> &bull;
+                    Saved: ${d.saved_files.join(', ')}
+                    ${errHtml}
+                    <br><small style="color:#8888a0">Database now has ${d.db_stats.total_persons} persons, ${d.db_stats.total_images} images.</small>
+                </div>`;
+            updateBadge(d.db_stats);
+            // Reset slots
+            for (let i=1; i<=3; i++) {
+                slotFiles[i] = null;
+                document.getElementById('slot'+i).classList.remove('has-image','loading');
+                document.getElementById('roiPrev'+i).innerHTML = '';
+                document.getElementById('annPrev'+i).innerHTML = '';
+                document.getElementById('slotStatus'+i).textContent = '';
+            }
+            fetchNextId();
+        }
+        resultEl.classList.add('show');
+    } catch(e) { alert('Network error: ' + e.message); }
+    finally { loading(false); }
+}
+
+// ──────────────────────────────────
+// DATABASE TAB
+// ──────────────────────────────────
+let dbPersons = [];
+
+async function loadDatabase() {
+    document.getElementById('dbGrid').innerHTML = '<div style="color:#555570;font-size:14px;">Loading...</div>';
+    try {
+        const res = await fetch('/list_persons');
+        const d = await res.json();
+        dbPersons = d.persons || [];
+        renderDb(dbPersons);
+        updateBadge(d.stats);
+    } catch(e) { document.getElementById('dbGrid').innerHTML = '<div style="color:#e94560;">Failed to load database.</div>'; }
+}
+
+function renderDb(persons) {
+    const grid = document.getElementById('dbGrid');
+    if (!persons.length) { grid.innerHTML='<div style="color:#555570;font-size:14px;">No persons in database.</div>'; return; }
+    grid.innerHTML = persons.map(p => {
+        const imgs = (p.images||[]).map(img =>
+            img.img_base64
+            ? `<img src="data:image/png;base64,${img.img_base64}" title="${img.filename}" onclick="showModal(this.src)">`
+            : ''
+        ).join('');
+        return `<div class="db-card">
+            <div class="pid">Person ${p.person_id}</div>
+            <div class="db-imgs">${imgs}</div>
+            <div class="img-count">${p.image_count} training image${p.image_count!==1?'s':''}</div>
+        </div>`;
+    }).join('');
+}
+
+function filterDb(q) {
+    const filtered = q ? dbPersons.filter(p => p.person_id.includes(q)) : dbPersons;
+    renderDb(filtered);
+}
+</script>
+</body>
+</html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palmprint Recognition System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f0f1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            padding: 24px 40px;
+            border-bottom: 2px solid #e94560;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .header .subtitle {
+            font-size: 14px;
+            color: #a0a0b0;
+            margin-top: 4px;
+        }
+
+        .header .stats {
+            margin-left: auto;
+            background: rgba(233, 69, 96, 0.15);
+            border: 1px solid rgba(233, 69, 96, 0.4);
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 13px;
+            color: #e94560;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 40px;
+        }
+
+        .upload-section {
+            background: #1a1a2e;
+            border-radius: 16px;
+            padding: 32px;
+            border: 1px solid #2a2a3e;
+            margin-bottom: 30px;
+        }
+
+        .upload-section h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #e94560;
+        }
+
+        .upload-area {
+            border: 2px dashed #3a3a5e;
+            border-radius: 12px;
+            padding: 48px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            background: #12121e;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #e94560;
+            background: rgba(233, 69, 96, 0.05);
+        }
+
+        .upload-area .icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .upload-area p {
+            font-size: 16px;
+            color: #8888a0;
+            margin-bottom: 8px;
+        }
+
+        .upload-area .hint {
+            font-size: 13px;
+            color: #5555770;
+        }
+
+        .upload-area input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-group label {
+            font-size: 13px;
+            color: #8888a0;
+            font-weight: 500;
+        }
+
+        .control-group select, .control-group input[type="range"] {
+            background: #12121e;
+            border: 1px solid #3a3a5e;
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: #e0e0e0;
+            font-size: 14px;
+        }
+
+        .control-group input[type="range"] {
+            width: 140px;
+            accent-color: #e94560;
+        }
+
+        .btn-match {
+            background: linear-gradient(135deg, #e94560, #c23152);
+            color: white;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-left: auto;
+        }
+
+        .btn-match:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(233, 69, 96, 0.4);
+        }
+
+        .btn-match:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .preview-section {
+            display: none;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        .preview-section.visible {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .preview-card {
+            background: #1a1a2e;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid #2a2a3e;
+        }
+
+        .preview-card h3 {
+            font-size: 16px;
+            color: #e94560;
+            margin-bottom: 16px;
+        }
+
+        .preview-card img {
+            max-width: 100%;
+            border-radius: 8px;
+            border: 1px solid #3a3a5e;
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .results-section.visible {
+            display: block;
+        }
+
+        .results-section h2 {
+            font-size: 22px;
+            color: #e94560;
+            margin-bottom: 20px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .match-card {
+            background: #1a1a2e;
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid #2a2a3e;
+            transition: all 0.3s ease;
+        }
+
+        .match-card:hover {
+            border-color: #e94560;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(233, 69, 96, 0.15);
+        }
+
+        .match-card.top-match {
+            border-color: #e94560;
+            background: linear-gradient(135deg, #1a1a2e 0%, rgba(233, 69, 96, 0.08) 100%);
+        }
+
+        .match-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .match-rank {
+            font-size: 14px;
+            font-weight: 700;
+            color: #e94560;
+            background: rgba(233, 69, 96, 0.15);
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .match-person {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .match-images {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .match-images img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #2a2a3e;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .match-images img:hover {
+            border-color: #e94560;
+        }
+
+        .match-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: #12121e;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-box .value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #e94560;
+        }
+
+        .stat-box .label {
+            font-size: 11px;
+            color: #8888a0;
+            margin-top: 4px;
+        }
+
+        .score-bar {
+            height: 6px;
+            background: #12121e;
+            border-radius: 3px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .score-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560, #ff6b6b);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 15, 26, 0.9);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .loading-overlay.visible {
+            display: flex;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid #2a2a3e;
+            border-top: 4px solid #e94560;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-overlay p {
+            font-size: 18px;
+            color: #e94560;
+        }
+
+        .preview-filename {
+            font-size: 14px;
+            color: #8888a0;
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px;
+            color: #5555770;
+            font-size: 18px;
+        }
+
+        /* Image modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .modal-overlay.visible {
+            display: flex;
+        }
+
+        .modal-overlay img {
+            max-width: 80vw;
+            max-height: 80vh;
+            border-radius: 12px;
+            image-rendering: pixelated;
+        }
+
+        @media (max-width: 768px) {
+            .main-container { padding: 16px; }
+            .header { padding: 16px; }
+            .header h1 { font-size: 20px; }
+            .preview-section.visible {
+                grid-template-columns: 1fr;
+            }
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .btn-match { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>&#128400; Palmprint Recognition</h1>
+            <div class="subtitle">SIFT-based palmprint identification with automatic ROI extraction</div>
+        </div>
+        <div class="stats">
+            Database: {{ stats.total_persons }} persons &bull; {{ stats.total_images }} images
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- Upload Section -->
+        <div class="upload-section">
+            <h2>Upload Palm Image</h2>
+            <div class="upload-area" id="uploadArea">
+                <div class="icon">&#128400;</div>
+                <p>Drop your palm image here or click to browse</p>
+                <div class="hint">Supports JPG, PNG, BMP &bull; Max 16MB</div>
+                <input type="file" id="fileInput" accept="image/*">
+            </div>
+            <div class="preview-filename" id="selectedFile"></div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>Top Results</label>
+                    <select id="topK">
+                        <option value="3">Top 3</option>
+                        <option value="5" selected>Top 5</option>
+                        <option value="10">Top 10</option>
+                        <option value="15">Top 15</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Match Ratio: <span id="ratioValue">0.70</span></label>
+                    <input type="range" id="ratioSlider" min="0.50" max="0.90" step="0.01" value="0.70">
+                </div>
+                <button class="btn-match" id="matchBtn" disabled>Match Palmprint</button>
+            </div>
+        </div>
+
+        <!-- Preview Section -->
+        <div class="preview-section" id="previewSection">
+            <div class="preview-card">
+                <h3>&#128247; Uploaded Image (with ROI)</h3>
+                <img id="annotatedImage" alt="Annotated">
+            </div>
+            <div class="preview-card">
+                <h3>&#9986; Extracted ROI (128x128)</h3>
+                <img id="roiImage" alt="ROI" style="image-rendering: pixelated; width: 256px;">
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="resultsSection">
+            <h2>&#127942; Matching Results</h2>
+            <div class="results-grid" id="resultsGrid"></div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p>Matching palmprint against database...</p>
+    </div>
+
+    <!-- Image Modal -->
+    <div class="modal-overlay" id="imageModal">
+        <img id="modalImage" alt="Enlarged">
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const selectedFile = document.getElementById('selectedFile');
+        const matchBtn = document.getElementById('matchBtn');
+        const topKSelect = document.getElementById('topK');
+        const ratioSlider = document.getElementById('ratioSlider');
+        const ratioValue = document.getElementById('ratioValue');
+        const previewSection = document.getElementById('previewSection');
+        const annotatedImage = document.getElementById('annotatedImage');
+        const roiImage = document.getElementById('roiImage');
+        const resultsSection = document.getElementById('resultsSection');
+        const resultsGrid = document.getElementById('resultsGrid');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const imageModal = document.getElementById('imageModal');
+        const modalImage = document.getElementById('modalImage');
+
+        let selectedImageFile = null;
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                handleFileSelect(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Please select an image file.');
+                return;
+            }
+            selectedImageFile = file;
+            selectedFile.textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            matchBtn.disabled = false;
+
+            // Show quick preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                annotatedImage.src = e.target.result;
+                previewSection.classList.add('visible');
+                roiImage.src = '';
+                resultsSection.classList.remove('visible');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        ratioSlider.addEventListener('input', (e) => {
+            ratioValue.textContent = parseFloat(e.target.value).toFixed(2);
+        });
+
+        matchBtn.addEventListener('click', async () => {
+            if (!selectedImageFile) return;
+
+            const formData = new FormData();
+            formData.append('palm_image', selectedImageFile);
+            formData.append('top_k', topKSelect.value);
+            formData.append('ratio', ratioSlider.value);
+
+            loadingOverlay.classList.add('visible');
+            matchBtn.disabled = true;
+
+            try {
+                const response = await fetch('/match', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    return;
+                }
+
+                // Show ROI and annotated images
+                annotatedImage.src = 'data:image/png;base64,' + data.annotated_image;
+                roiImage.src = 'data:image/png;base64,' + data.roi_image;
+                previewSection.classList.add('visible');
+
+                // Show results
+                displayResults(data.matches);
+
+            } catch (err) {
+                alert('Network error: ' + err.message);
+            } finally {
+                loadingOverlay.classList.remove('visible');
+                matchBtn.disabled = false;
+            }
+        });
+
+        function displayResults(matches) {
+            resultsGrid.innerHTML = '';
+
+            if (!matches || matches.length === 0) {
+                resultsGrid.innerHTML = '<div class="no-results">No matches found. Try adjusting the ratio threshold.</div>';
+                resultsSection.classList.add('visible');
+                return;
+            }
+
+            const maxScore = matches[0].total_match_count || 1;
+
+            matches.forEach((match, index) => {
+                const card = document.createElement('div');
+                card.className = 'match-card' + (index === 0 ? ' top-match' : '');
+
+                const scorePercent = Math.min((match.total_match_count / maxScore) * 100, 100);
+
+                let imagesHtml = '';
+                if (match.images) {
+                    match.images.forEach(img => {
+                        if (img.img_base64) {
+                            imagesHtml += `<img src="data:image/png;base64,${img.img_base64}" 
+                                title="${img.filename} - ${img.match_count} matches (${img.score}%)"
+                                onclick="showModal(this.src)">`;
+                        }
+                    });
+                }
+
+                card.innerHTML = `
+                    <div class="match-header">
+                        <span class="match-rank">#${index + 1}</span>
+                        <span class="match-person">Person ${match.person_id}</span>
+                    </div>
+                    <div class="match-images">${imagesHtml}</div>
+                    <div class="match-stats">
+                        <div class="stat-box">
+                            <div class="value">${match.total_match_count}</div>
+                            <div class="label">Total Matches</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="value">${match.avg_score}%</div>
+                            <div class="label">Avg Score</div>
+                        </div>
+                    </div>
+                    <div class="score-bar">
+                        <div class="fill" style="width: ${scorePercent}%"></div>
+                    </div>
+                `;
+
+                resultsGrid.appendChild(card);
+            });
+
+            resultsSection.classList.add('visible');
+        }
+
+        function showModal(src) {
+            modalImage.src = src;
+            imageModal.classList.add('visible');
+        }
+
+        imageModal.addEventListener('click', () => {
+            imageModal.classList.remove('visible');
+        });
+
+        // Keyboard close modal
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                imageModal.classList.remove('visible');
+            }
+        });
+    </script>
+</body>
+</html>

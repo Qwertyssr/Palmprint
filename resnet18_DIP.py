@@ -63,8 +63,9 @@ resnet18.fc = nn.Sequential(
     nn.Linear(256, 99),
     nn.LogSoftmax(dim=1)
 )
-# 用GPU进行训练
-resnet18 = resnet18.to('cuda:0')
+# Move model to available device (GPU if available, otherwise CPU)
+device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+resnet18 = resnet18.to(device)
 # 定义损失函数和优化器
 loss_func = nn.NLLLoss()
 optimizer = optim.Adam(resnet18.parameters())
